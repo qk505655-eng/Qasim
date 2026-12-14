@@ -1,0 +1,475 @@
+page 8 (
+    name: Calculator
+    alias: CALCULATOR
+    title: Calculator
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+
+    region breadcrumb (
+        name: Breadcrumb
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region calculator (
+        name: Calculator
+        type: staticContent
+        source {
+            htmlCode:
+                ```html
+                <style>
+                  .sci-calc-wrap {
+                    max-width: 440px;
+                    margin: 0 auto;
+                    font-family: Arial, Helvetica, sans-serif;
+                    font-size: 11px;
+                    color: #0f172a;
+                    background: #f8fafc;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 8px;
+                    padding: 8px;
+                    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+                  }
+                  .sci-top-bar {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 6px;
+                    margin-bottom: 6px;
+                  }
+                  .sci-title {
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #0f172a;
+                  }
+                  .sci-mode-group {
+                    display: flex;
+                    gap: 4px;
+                    align-items: center;
+                  }
+                  .sci-pill {
+                    font-size: 10px;
+                    font-weight: 700;
+                    padding: 2px 7px;
+                    border-radius: 4px;
+                    border: 1px solid #94a3b8;
+                    background: #ffffff;
+                    color: #1e293b;
+                    cursor: pointer;
+                  }
+                  .sci-pill.active {
+                    background: #0284c7;
+                    border-color: #0284c7;
+                    color: #ffffff;
+                  }
+                  .sci-screen {
+                    background: #0f172a;
+                    color: #f8fafc;
+                    border-radius: 6px;
+                    padding: 6px 8px;
+                    margin-bottom: 6px;
+                    text-align: right;
+                  }
+                  .sci-expr {
+                    font-size: 10.5px;
+                    color: #94a3b8;
+                    min-height: 14px;
+                    overflow-x: auto;
+                    white-space: nowrap;
+                  }
+                  .sci-result {
+                    font-size: 18px;
+                    font-weight: 700;
+                    line-height: 1.25;
+                    overflow-x: auto;
+                    white-space: nowrap;
+                  }
+                  .sci-grid {
+                    display: grid;
+                    grid-template-columns: repeat(5, 1fr);
+                    gap: 4px;
+                  }
+                  .sci-btn {
+                    font-size: 10.5px;
+                    font-weight: 600;
+                    padding: 6px 4px;
+                    border-radius: 4px;
+                    border: 1px solid #cbd5e1;
+                    background: #ffffff;
+                    color: #0f172a;
+                    cursor: pointer;
+                    line-height: 1.1;
+                  }
+                  .sci-btn:hover {
+                    background: #e2e8f0;
+                  }
+                  .sci-btn-fn {
+                    background: #eef2ff;
+                    border-color: #c7d2fe;
+                    color: #1e1b4b;
+                  }
+                  .sci-btn-op {
+                    background: #e0f2fe;
+                    border-color: #bae6fd;
+                    color: #0369a1;
+                    font-weight: 700;
+                  }
+                  .sci-btn-clr {
+                    background: #fee2e2;
+                    border-color: #fecaca;
+                    color: #991b1b;
+                    font-weight: 700;
+                  }
+                  .sci-btn-eq {
+                    background: #0284c7;
+                    border-color: #0284c7;
+                    color: #ffffff;
+                    font-weight: 700;
+                  }
+                  .sci-btn-eq:hover {
+                    background: #0369a1;
+                  }
+                  .sci-hist {
+                    margin-top: 6px;
+                    background: #ffffff;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 5px;
+                    padding: 5px 7px;
+                    max-height: 82px;
+                    overflow-y: auto;
+                    font-size: 10px;
+                    color: #334155;
+                  }
+                  .sci-hist-row {
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 6px;
+                    padding: 2px 0;
+                    border-bottom: 1px solid #f1f5f9;
+                    cursor: pointer;
+                  }
+                  .sci-hist-row:last-child {
+                    border-bottom: 0;
+                  }
+                </style>
+                
+                <div class="sci-calc-wrap" id="sciCalcApp">
+                  <div class="sci-top-bar">
+                    <span class="sci-title">Scientific Calculator</span>
+                    <div class="sci-mode-group">
+                      <button type="button" class="sci-pill active" id="sciAngleMode" title="Toggle Degrees / Radians">DEG</button>
+                      <button type="button" class="sci-pill" id="sciClearHist" title="Clear History">Clear Hist</button>
+                    </div>
+                  </div>
+                
+                  <div class="sci-screen">
+                    <div class="sci-expr" id="sciExpr"></div>
+                    <div class="sci-result" id="sciResult">0</div>
+                  </div>
+                
+                  <div class="sci-grid" id="sciKeys">
+                    <!-- Row 1: Scientific functions -->
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="sin">sin</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="cos">cos</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="tan">tan</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="log">log10</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="ln">ln</button>
+                
+                    <!-- Row 2: Inverse / roots / powers -->
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="asin">sin⁻¹</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="acos">cos⁻¹</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="atan">tan⁻¹</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="sqrt">√x</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="sq">x²</button>
+                
+                    <!-- Row 3: Constants, brackets, power, clear -->
+                    <button type="button" class="sci-btn sci-btn-fn" data-ins="π">π</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-ins="e">e</button>
+                    <button type="button" class="sci-btn sci-btn-op" data-ins="(">(</button>
+                    <button type="button" class="sci-btn sci-btn-op" data-ins=")">)</button>
+                    <button type="button" class="sci-btn sci-btn-clr" data-act="AC">AC</button>
+                
+                    <!-- Row 4: 7, 8, 9, back, divide -->
+                    <button type="button" class="sci-btn" data-ins="7">7</button>
+                    <button type="button" class="sci-btn" data-ins="8">8</button>
+                    <button type="button" class="sci-btn" data-ins="9">9</button>
+                    <button type="button" class="sci-btn sci-btn-clr" data-act="DEL">DEL</button>
+                    <button type="button" class="sci-btn sci-btn-op" data-ins="÷">÷</button>
+                
+                    <!-- Row 5: 4, 5, 6, power, multiply -->
+                    <button type="button" class="sci-btn" data-ins="4">4</button>
+                    <button type="button" class="sci-btn" data-ins="5">5</button>
+                    <button type="button" class="sci-btn" data-ins="6">6</button>
+                    <button type="button" class="sci-btn sci-btn-op" data-ins="^">xʸ</button>
+                    <button type="button" class="sci-btn sci-btn-op" data-ins="×">×</button>
+                
+                    <!-- Row 6: 1, 2, 3, percent, minus -->
+                    <button type="button" class="sci-btn" data-ins="1">1</button>
+                    <button type="button" class="sci-btn" data-ins="2">2</button>
+                    <button type="button" class="sci-btn" data-ins="3">3</button>
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="fact">n!</button>
+                    <button type="button" class="sci-btn sci-btn-op" data-ins="-">−</button>
+                
+                    <!-- Row 7: +/-, 0, dot, equals, plus -->
+                    <button type="button" class="sci-btn sci-btn-fn" data-fn="neg">±</button>
+                    <button type="button" class="sci-btn" data-ins="0">0</button>
+                    <button type="button" class="sci-btn" data-ins=".">.</button>
+                    <button type="button" class="sci-btn sci-btn-eq" data-act="EQ">=</button>
+                    <button type="button" class="sci-btn sci-btn-op" data-ins="+">+</button>
+                  </div>
+                
+                  <div class="sci-hist" id="sciHist">
+                    <div style="color:#64748b;">Recent calculations appear here (click to reuse).</div>
+                  </div>
+                </div>
+                
+                <script>
+                (function () {
+                  var expr = "";
+                  var isDeg = true;
+                  var historyList = [];
+                
+                  var elExpr = document.getElementById("sciExpr");
+                  var elRes  = document.getElementById("sciResult");
+                  var elHist = document.getElementById("sciHist");
+                  var elMode = document.getElementById("sciAngleMode");
+                
+                  function toRad(x) {
+                    return isDeg ? (x * Math.PI) / 180 : x;
+                  }
+                
+                  function fromRad(x) {
+                    return isDeg ? (x * 180) / Math.PI : x;
+                  }
+                
+                  function factorial(n) {
+                    if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n || n > 170) {
+                      throw new Error("Invalid factorial input");
+                    }
+                    var r = 1;
+                    for (var i = 2; i <= n; i++) r *= i;
+                    return r;
+                  }
+                
+                  function formatNum(val) {
+                    if (typeof val !== "number" || !Number.isFinite(val)) {
+                      return "Error";
+                    }
+                    var rounded = Math.abs(val) < 1e-12 && val !== 0 ? 0 : Number(val.toPrecision(12));
+                    return String(rounded);
+                  }
+                
+                  function evaluateExpression(raw) {
+                    if (!raw || !raw.trim()) return 0;
+                
+                    var jsExpr = raw
+                      .replace(/×/g, "*")
+                      .replace(/÷/g, "/")
+                      .replace(/−/g, "-")
+                      .replace(/\^/g, "**")
+                      .replace(/π/g, "(" + Math.PI + ")")
+                      .replace(/\be\b/g, "(" + Math.E + ")");
+                
+                    // Allow only safe math characters, digits, operators, parentheses, decimal points, and identifiers
+                    if (!/^[0-9+\-*/().%\s,a-zA-Z]*$/.test(jsExpr)) {
+                      throw new Error("Invalid characters");
+                    }
+                
+                    var sin  = function (x) { return Math.sin(toRad(x)); };
+                    var cos  = function (x) { return Math.cos(toRad(x)); };
+                    var tan  = function (x) {
+                      var r = toRad(x);
+                      if (Math.abs(Math.cos(r)) < 1e-15) throw new Error("Undefined tan");
+                      return Math.tan(r);
+                    };
+                    var asin = function (x) { return fromRad(Math.asin(x)); };
+                    var acos = function (x) { return fromRad(Math.acos(x)); };
+                    var atan = function (x) { return fromRad(Math.atan(x)); };
+                    var log  = function (x) { return Math.log10 ? Math.log10(x) : Math.log(x) / Math.LN10; };
+                    var ln   = function (x) { return Math.log(x); };
+                    var sqrt = function (x) { return Math.sqrt(x); };
+                    var fact = function (x) { return factorial(x); };
+                
+                    // Keep references used so linters/strict checks stay happy
+                    void (sin && cos && tan && asin && acos && atan && log && ln && sqrt && fact);
+                
+                    var fn = new Function(
+                      "sin", "cos", "tan", "asin", "acos", "atan", "log", "ln", "sqrt", "fact",
+                      "return (" + jsExpr + ");"
+                    );
+                    var out = fn(sin, cos, tan, asin, acos, atan, log, ln, sqrt, fact);
+                    if (typeof out !== "number" || !Number.isFinite(out)) {
+                      throw new Error("Math error");
+                    }
+                    return out;
+                  }
+                
+                  function updateDisplay(previewText) {
+                    elExpr.textContent = expr;
+                    if (previewText !== undefined) {
+                      elRes.textContent = previewText;
+                      return;
+                    }
+                    if (!expr) {
+                      elRes.textContent = "0";
+                      return;
+                    }
+                    try {
+                      var val = evaluateExpression(expr);
+                      elRes.textContent = formatNum(val);
+                    } catch (e) {
+                      elRes.textContent = expr;
+                    }
+                  }
+                
+                  function renderHistory() {
+                    if (!historyList.length) {
+                      elHist.innerHTML = "<div style='color:#64748b;'>Recent calculations appear here (click to reuse).</div>";
+                      return;
+                    }
+                    elHist.innerHTML = historyList.map(function (item) {
+                      return "<div class='sci-hist-row' data-val='" + item.res.replace(/"/g, "&quot;") + "'>" +
+                        "<span>" + item.exp + "</span>" +
+                        "<strong>= " + item.res + "</strong>" +
+                      "</div>";
+                    }).join("");
+                
+                    var rows = elHist.querySelectorAll(".sci-hist-row");
+                    for (var i = 0; i < rows.length; i++) {
+                      rows[i].addEventListener("click", function () {
+                        expr = this.getAttribute("data-val") || "";
+                        updateDisplay();
+                      });
+                    }
+                  }
+                
+                  function applyUnaryOrFn(fnName) {
+                    if (fnName === "neg") {
+                      if (!expr) {
+                        expr = "-";
+                        updateDisplay();
+                        return;
+                      }
+                      try {
+                        var cur = evaluateExpression(expr);
+                        expr = formatNum(-cur);
+                        updateDisplay();
+                      } catch (e) {
+                        expr = expr.charAt(0) === "-" ? expr.slice(1) : "-" + expr;
+                        updateDisplay();
+                      }
+                      return;
+                    }
+                
+                    if (fnName === "sq") {
+                      expr = expr ? "(" + expr + ")^2" : "0^2";
+                      updateDisplay();
+                      return;
+                    }
+                
+                    var target = expr || "0";
+                    try {
+                      var currentVal = evaluateExpression(target);
+                      var computed;
+                      if (fnName === "sin")  computed = Math.sin(toRad(currentVal));
+                      if (fnName === "cos")  computed = Math.cos(toRad(currentVal));
+                      if (fnName === "tan")  computed = Math.tan(toRad(currentVal));
+                      if (fnName === "asin") computed = fromRad(Math.asin(currentVal));
+                      if (fnName === "acos") computed = fromRad(Math.acos(currentVal));
+                      if (fnName === "atan") computed = fromRad(Math.atan(currentVal));
+                      if (fnName === "log")  computed = Math.log10 ? Math.log10(currentVal) : Math.log(currentVal) / Math.LN10;
+                      if (fnName === "ln")   computed = Math.log(currentVal);
+                      if (fnName === "sqrt") computed = Math.sqrt(currentVal);
+                      if (fnName === "fact") computed = factorial(currentVal);
+                
+                      var formatted = formatNum(computed);
+                      expr = formatted === "Error" ? "" : formatted;
+                      updateDisplay(formatted);
+                    } catch (e) {
+                      updateDisplay("Error");
+                    }
+                  }
+                
+                  document.getElementById("sciKeys").addEventListener("click", function (e) {
+                    var btn = e.target.closest("button");
+                    if (!btn) return;
+                
+                    var ins = btn.getAttribute("data-ins");
+                    var fn  = btn.getAttribute("data-fn");
+                    var act = btn.getAttribute("data-act");
+                
+                    if (ins !== null) {
+                      expr += ins;
+                      updateDisplay();
+                    } else if (fn !== null) {
+                      applyUnaryOrFn(fn);
+                    } else if (act === "AC") {
+                      expr = "";
+                      updateDisplay("0");
+                    } else if (act === "DEL") {
+                      expr = expr.slice(0, -1);
+                      updateDisplay();
+                    } else if (act === "EQ") {
+                      if (!expr) return;
+                      try {
+                        var resultNum = evaluateExpression(expr);
+                        var formattedRes = formatNum(resultNum);
+                        historyList.unshift({ exp: expr, res: formattedRes });
+                        if (historyList.length > 10) historyList.pop();
+                        renderHistory();
+                        expr = formattedRes === "Error" ? "" : formattedRes;
+                        updateDisplay(formattedRes);
+                      } catch (err) {
+                        updateDisplay("Error");
+                      }
+                    }
+                  });
+                
+                  elMode.addEventListener("click", function () {
+                    isDeg = !isDeg;
+                    elMode.textContent = isDeg ? "DEG" : "RAD";
+                    updateDisplay();
+                  });
+                
+                  document.getElementById("sciClearHist").addEventListener("click", function () {
+                    historyList = [];
+                    renderHistory();
+                  });
+                })();
+                </script>
+                ```
+        }
+        layout {
+            sequence: 10
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+)
+
